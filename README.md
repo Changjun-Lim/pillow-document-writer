@@ -10,9 +10,12 @@ Python wrapper for Pillow (PIL) to create text-heavy images like a word processo
 pip install pillow-document-writer
 ```
 
-For dev mode
+For dev mode (requires [uv](https://docs.astral.sh/uv/))
 ```bash
-pip install -e ".[dev]"
+uv sync          # creates .venv and installs the package with the dev group
+uv run pytest    # run tests
+uv run ruff check .
+uv build         # build wheel and sdist into dist/
 ```
 
 ## Usage
