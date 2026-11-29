@@ -50,6 +50,11 @@ MAC_STYLE_ITALIC = 1 << 1
 # Name IDs of the name table used to look up a font by name: family, full name
 # and typographic family.
 _NAME_IDS = (1, 4, 16)
+# IDs that identify a record of the name table. See _get_name().
+_PLATFORM_ID_WINDOWS = 3  # Platform ID 1 is Macintosh.
+_ENCODING_ID_WINDOWS_UNICODE_BMP = 1
+_ENCODING_ID_WINDOWS_UNICODE_FULL = 10
+_LANGUAGE_ID_WINDOWS_ENGLISH_US = 0x409
 
 
 class FontFacePath(NamedTuple):
@@ -156,5 +161,40 @@ def _is_bold_or_italic(face: TTFont) -> bool:
 
 def _get_face_names(face: TTFont) -> frozenset[str]:
     name_table = face["name"]
-    names = (name_table.getDebugName(name_id) for name_id in _NAME_IDS)
+    names = (_get_name(name_table, name_id) for name_id in _NAME_IDS)
     return frozenset(name.casefold() for name in names if name)
+
+
+def _get_name(name_table, name_id: int) -> str | None:
+    """Return the string of name ID ``name_id`` in a font's name table.
+
+    The name table can store the same name several times, in records that
+    differ in platform ID, encoding ID and language ID. The platform ID tells
+    which platform's encoding a record uses; it has nothing to do with the OS
+    this code runs on, and every OS can read every record.
+
+    Records with platform ID 3 (Windows) are the ones modern fonts keep up to
+    date. Records with platform ID 1 (Macintosh) are a legacy and may hold an
+    outdated name, so the record with platform ID 3 and language ID 0x409
+    (English, United States) is used when it exists.
+
+    It is looked up explicitly because getDebugName() of older fontTools
+    (e.g. 4.65) returns the first English record, which is usually the one
+    with platform ID 1. getDebugName() is used only as a fallback.
+    """
+    for encoding_id in (
+        _ENCODING_ID_WINDOWS_UNICODE_BMP,
+        _ENCODING_ID_WINDOWS_UNICODE_FULL,
+    ):
+        record = name_table.getName(
+            name_id,
+            _PLATFORM_ID_WINDOWS,
+            encoding_id,
+            _LANGUAGE_ID_WINDOWS_ENGLISH_US,
+        )
+        if record is not None:
+            try:
+                return record.toUnicode()
+            except UnicodeDecodeError:
+                pass
+    return name_table.getDebugName(name_id)
