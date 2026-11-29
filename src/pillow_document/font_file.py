@@ -1,4 +1,9 @@
 """Read the information stored inside font files.
+
+This is the innermost layer of the package. End users never handle its objects
+directly: FontManager and FontFinder build them from the font names and
+paths users give. Functions here accept plain paths (``str`` or path-like) and
+convert them, so callers do not have to.
 """
 
 import functools
