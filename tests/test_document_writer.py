@@ -221,3 +221,20 @@ def test_image_triggers_new_page_when_too_tall(tmp_path):
 
     writer.image(img_path, line_break=True)
     assert writer.page > page_before
+
+
+@pytest.mark.parametrize("size", [{}, {"width": 50}, {"height": 40}])
+def test_image_file_is_closed_after_paste(writer, tmp_path, size):
+    """The image file must not stay open, so it can be deleted (even on Windows).
+
+    Pillow keeps a multi-frame image such as an animated GIF open until the
+    image is closed, so a GIF is used here.
+    """
+    image_path = tmp_path / "animated.gif"
+    frames = [Image.new("RGB", (100, 80), color) for color in ("red", "blue")]
+    frames[0].save(image_path, save_all=True, append_images=frames[1:])
+
+    writer.image(image_path, **size)
+
+    image_path.unlink()
+    assert not image_path.exists()

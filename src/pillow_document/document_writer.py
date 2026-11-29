@@ -376,15 +376,19 @@ class DocumentWriter:
             logger.warning(f"Image {image_path} does not exists.")
             return
         image_margin = self.get_margin_trbl(margin)
-        overlay_image = Image.open(image_path)
-        if height and width:
-            overlay_image = overlay_image.resize((width, height))
-        elif height and not width:
-            resized_width = int(overlay_image.width * height / overlay_image.height)
-            overlay_image = overlay_image.resize((resized_width, height))
-        elif not height and width:
-            resized_height = int(overlay_image.height * width / overlay_image.width)
-            overlay_image = overlay_image.resize((width, resized_height))
+        # Close the file once the image is in memory; on Windows an open file
+        # cannot be deleted or replaced.
+        with Image.open(image_path) as source_image:
+            if height and width:
+                overlay_image = source_image.resize((width, height))
+            elif height and not width:
+                resized_width = int(source_image.width * height / source_image.height)
+                overlay_image = source_image.resize((resized_width, height))
+            elif not height and width:
+                resized_height = int(source_image.height * width / source_image.width)
+                overlay_image = source_image.resize((width, resized_height))
+            else:
+                overlay_image = source_image.copy()
         self._check_and_go_to_next_page(
             overlay_image.height + image_margin[0] + image_margin[2]
         )
