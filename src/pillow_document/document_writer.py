@@ -393,7 +393,12 @@ class DocumentWriter:
             overlay_image.height + image_margin[0] + image_margin[2]
         )
         image_xy = (self.cursor_x + image_margin[3], self.cursor_y + image_margin[0])
-        self.current_canvas.paste(overlay_image, image_xy)
+        # Without a mask, paste() copies transparent pixels as opaque colors.
+        mask = None
+        if overlay_image.has_transparency_data:
+            overlay_image = overlay_image.convert("RGBA")
+            mask = overlay_image
+        self.current_canvas.paste(overlay_image, image_xy, mask)
 
         if line_break:
             self.cursor_x = self.left_margin

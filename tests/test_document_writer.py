@@ -223,6 +223,38 @@ def test_image_triggers_new_page_when_too_tall(tmp_path):
     assert writer.page > page_before
 
 
+def _transparent_rgba(path):
+    Image.new("RGBA", (40, 40), (255, 0, 0, 0)).save(path)
+
+
+def _transparent_palette(path):
+    image = Image.new("P", (40, 40), 0)
+    image.putpalette([255, 0, 0])
+    image.save(path, transparency=0)
+
+
+@pytest.mark.parametrize("make_image", [_transparent_rgba, _transparent_palette])
+@pytest.mark.parametrize("size", [{}, {"width": 20}])
+def test_image_keeps_transparency(tmp_path, make_image, size):
+    image_path = tmp_path / "transparent.png"
+    make_image(image_path)
+    writer = DocumentWriter(width=100, height=100, margin=0)
+
+    writer.image(image_path, **size)
+
+    assert writer.current_canvas.getpixel((5, 5)) == (255, 255, 255)
+
+
+def test_image_semi_transparent_pixels_are_blended(tmp_path):
+    image_path = tmp_path / "semi.png"
+    Image.new("RGBA", (40, 40), (0, 0, 0, 128)).save(image_path)
+    writer = DocumentWriter(width=100, height=100, margin=0)
+
+    writer.image(image_path)
+
+    assert writer.current_canvas.getpixel((5, 5)) == (127, 127, 127)
+
+
 @pytest.mark.parametrize("size", [{}, {"width": 50}, {"height": 40}])
 def test_image_file_is_closed_after_paste(writer, tmp_path, size):
     """The image file must not stay open, so it can be deleted (even on Windows).
