@@ -20,4 +20,7 @@ And off he walked very, very scornfully.""",
     font_size=18,
 )
 
-writer.save("a.png")
+# Generated images go to output/ (git-ignored), wherever the script is run from.
+output_dir = project_root / "output"
+output_dir.mkdir(exist_ok=True)
+writer.save(output_dir / "fox_and_grapes.png")

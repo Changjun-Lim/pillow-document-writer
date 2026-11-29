@@ -54,3 +54,5 @@ venv.bak/
 .DS_Store
 
 *.log
+
+output/
