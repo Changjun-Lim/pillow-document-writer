@@ -2,7 +2,7 @@ import logging
 import os
 
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from PIL.ImageFont import ImageFont as PillowFontType
 
 from pillow_document.font_manager import FontManager
@@ -39,16 +39,11 @@ class DocumentWriter:
         self.cursor_x = self.left_margin
         self.cursor_y = self.content_top
 
-        self._default_font = "Roboto-Regular"
+        self.font_manager = FontManager()
+        self._default_font = self.font_manager.default_font
         self._default_font_size = 12
 
-        self.font_manager = FontManager()
         self._font_object_cache = {}
-        self._font_object_cache[(self._default_font, self._default_font_size)] = (
-            ImageFont.truetype(
-                self.font_manager.get_font(self._default_font), self._default_font_size
-            )
-        )
         self._page_number_config = None
 
     @classmethod
@@ -86,16 +81,14 @@ class DocumentWriter:
     def left_margin(self) -> int:
         return self.margin[3]
 
-    def set_default_font(self, font: str):
-        font = self.font_manager.ensure_font(font)
-        self._default_font = font
+    def set_default_font(self, font: str | os.PathLike[str]):
+        """Set the default font by name (e.g. "Arial") or font file path."""
+        self._default_font = self.font_manager.ensure_font(font)
 
     def _get_or_create_font_object(self, font: str, font_size: int) -> PillowFontType:
         font_object = self._font_object_cache.get((font, font_size))
         if font_object is None:
-            font_object = ImageFont.truetype(
-                str(self.font_manager.get_font(font)), font_size
-            )
+            font_object = self.font_manager.create_font_object(font, font_size)
             self._font_object_cache[(font, font_size)] = font_object
         return font_object
 
@@ -126,7 +119,7 @@ class DocumentWriter:
     def write(
         self,
         text: str,
-        font: str = None,
+        font: str | os.PathLike[str] | None = None,
         font_size: int = None,
         color="black",
         min_width: int = 0,
@@ -166,7 +159,7 @@ class DocumentWriter:
     def write_line(
         self,
         text: str,
-        font: str = None,
+        font: str | os.PathLike[str] | None = None,
         font_size: int = None,
         color="black",
         min_height: int = 0,
@@ -373,7 +366,7 @@ class DocumentWriter:
 
     def image(
         self,
-        image_path: os.PathLike,
+        image_path: str | os.PathLike[str],
         width: int = None,
         height: int = None,
         margin: int | tuple[int, ...] = None,
@@ -408,14 +401,18 @@ class DocumentWriter:
         self,
         position: str = "bottom-center",
         format: str = "{page}",
-        font: str = None,
+        font: str | os.PathLike[str] | None = None,
         font_size: int = None,
         color="black",
     ):
         self._page_number_config = {
             "position": position,
             "format": format,
-            "font": font or self._default_font,
+            "font": (
+                self.font_manager.ensure_font(font)
+                if font is not None
+                else self._default_font
+            ),
             "font_size": font_size or self._default_font_size,
             "color": color,
         }
@@ -458,7 +455,7 @@ class DocumentWriter:
             result.append(copy)
         return result
 
-    def save(self, path: os.PathLike):
+    def save(self, path: str | os.PathLike[str]):
         images = self._get_images_with_page_numbers()
         file_path = Path(path)
         if len(images) == 1:

@@ -8,24 +8,18 @@ src_path = str(project_root / "src")
 sys.path.insert(0, src_path)
 
 from PIL import ImageFont
+
 from pillow_document.document_writer import DocumentWriter
-from pillow_document.font_manager import FontManager
 
 
 @pytest.fixture
-def font_object():
-    font_manager = FontManager()
-    font_path = font_manager.get_font(font_manager.DEFAULT_FONT)
-    font_size = 70
-    return ImageFont.truetype(str(font_path), font_size)
+def font_object(test_font_path):
+    return ImageFont.truetype(str(test_font_path), 70)
 
 
 @pytest.fixture
-def font_object_small():
-    font_manager = FontManager()
-    font_path = font_manager.get_font(font_manager.DEFAULT_FONT)
-    font_size = 20
-    return ImageFont.truetype(str(font_path), font_size)
+def font_object_small(test_font_path):
+    return ImageFont.truetype(str(test_font_path), 20)
 
 
 def test_get_index_for_line_hello_world(font_object):
