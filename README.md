@@ -114,6 +114,14 @@ writer.set_default_font("Malgun Gothic")             # default for later calls
 ```
 
 - Font names and file names are matched case-insensitively against the installed fonts.
+- Once a font file has been used by its path, it can also be used by its font name, the name stored in the file (not its file name):
+
+  ```python
+  writer.write("안녕하세요", font="fonts/NotoSansKR-Regular.ttf")
+  writer.write("안녕하세요", font="Noto Sans KR")  # the font name of that file
+  ```
+
+  Such a font file takes precedence over an installed font of the same font name. The default font is not affected.
 - Supported formats are `.ttf`, `.otf` and `.ttc`. For a `.ttc` file, which holds several styles, the regular style is used. A specific style can be chosen by its full name, e.g. `"Arial Bold"`.
 - If a font cannot be found, a warning is logged and the default font is used.
 - Characters the chosen font has no glyph for are logged as warnings. The default Latin fonts do not include Korean, Chinese or Japanese characters, so choose a CJK font such as `"Malgun Gothic"` (Windows) or `"Apple SD Gothic Neo"` (macOS) for that text.

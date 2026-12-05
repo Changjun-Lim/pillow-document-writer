@@ -119,7 +119,121 @@ def test_ensure_font_accepts_upper_case_extension(tmp_path, font_file):
     shutil.copy(font_file, upper_case_path)
     manager = FontManager(font_directories=[])
 
-    assert manager.ensure_font(str(upper_case_path)) == "TESTSANS"
+    name = manager.ensure_font(str(upper_case_path))
+
+    assert manager.get_font(name).path == upper_case_path
+
+
+@pytest.fixture
+def my_font_file(tmp_path, font_file):
+    """A font file "MyFont.ttf" whose family name is "My Font"."""
+    path = tmp_path / "MyFont.ttf"
+    make_face(font_file, family="My Font").save(str(path))
+    return path
+
+
+@pytest.mark.parametrize("font_name", ["My Font", "my font", "My Font Regular"])
+def test_font_file_can_be_used_by_its_font_name_afterwards(my_font_file, font_name):
+    manager = FontManager(font_directories=[])
+    name = manager.ensure_font(my_font_file)
+
+    assert manager.ensure_font(font_name) == name
+    assert manager.get_font(name).path == my_font_file
+
+
+def test_font_file_cannot_be_used_by_its_file_name(my_font_file, caplog):
+    manager = FontManager(font_directories=[])
+    manager.ensure_font(my_font_file)
+
+    assert manager.ensure_font("MyFont") == manager.default_font
+    assert "Font not found: 'MyFont'" in caplog.text
+
+
+def test_font_name_of_font_file_is_unknown_before_the_file_is_given(my_font_file):
+    manager = FontManager(font_directories=[])
+
+    assert manager.ensure_font("My Font") == manager.default_font
+
+
+def test_font_name_refers_to_font_file_given_most_recently(tmp_path, font_file):
+    first = tmp_path / "first.ttf"
+    second = tmp_path / "second.ttf"
+    for path in (first, second):
+        make_face(font_file, family="My Font").save(str(path))
+    manager = FontManager(font_directories=[])
+
+    for path in (first, second, first):
+        manager.ensure_font(path)
+
+    assert manager.get_font(manager.ensure_font("My Font")).path == first
+
+
+@pytest.fixture
+def writer_with_default_testsans(monkeypatch, font_dir):
+    """A writer whose default font is the installed font "TestSans"."""
+    monkeypatch.setattr(
+        "pillow_document.font_manager.system_font_finder",
+        lambda: FontFinder([font_dir]),
+    )
+    monkeypatch.setattr(
+        "pillow_document.font_finder.get_default_font_candidates",
+        lambda: ("TestSans",),
+    )
+    writer = DocumentWriter(width=200, height=200)
+    assert writer.font_manager.default_font == "TestSans"
+    return writer
+
+
+def test_font_file_named_like_default_font_is_drawn_with_that_file(
+    tmp_path_factory, font_file, writer_with_default_testsans
+):
+    """Like a user's "arial.ttf" while the installed Arial is the default font."""
+    writer = writer_with_default_testsans
+    other_path = tmp_path_factory.mktemp("other") / "TestSans.ttf"
+    make_face(font_file, family="Other Family").save(str(other_path))
+    writer.write("Hello", font_size=12)  # Caches the default font at size 12
+
+    writer.write("Hello", font=other_path, font_size=12)
+
+    other = writer.font_manager.ensure_font(other_path)
+    assert writer._get_or_create_font_object(other, 12).path == str(other_path)
+
+
+def test_font_file_named_like_default_font_does_not_change_default_font(
+    tmp_path_factory, font_dir, font_file, writer_with_default_testsans
+):
+    writer = writer_with_default_testsans
+    other_path = tmp_path_factory.mktemp("other") / "TestSans.ttf"
+    make_face(font_file, family="Other Family").save(str(other_path))
+
+    writer.write("Hello", font=other_path)
+    writer.write("Hello", font_size=30)
+
+    installed_path = font_dir / "truetype" / "TestSans.ttf"
+    assert writer.font_manager.get_font("TestSans").path == installed_path
+    font_object = writer._get_or_create_font_object(writer._default_font, 30)
+    assert font_object.path == str(installed_path)
+
+
+def test_font_file_takes_precedence_over_installed_font_of_same_font_name(
+    tmp_path_factory, font_dir, font_file, writer_with_default_testsans
+):
+    writer = writer_with_default_testsans
+    fm = writer.font_manager
+    installed_path = font_dir / "truetype" / "TestSans.ttf"
+    attached_path = tmp_path_factory.mktemp("attached") / "Attached.ttf"
+    make_face(font_file, family="Test Sans").save(str(attached_path))
+    writer.write("Hello", font="Test Sans", font_size=12)
+    assert fm.get_font(fm.ensure_font("Test Sans")).path == installed_path
+
+    writer.write("Hello", font=attached_path, font_size=12)
+
+    name = fm.ensure_font("Test Sans")
+    assert fm.get_font(name).path == attached_path
+    assert writer._get_or_create_font_object(name, 12).path == str(attached_path)
+    # The default font is unchanged.
+    default_object = writer._get_or_create_font_object(writer._default_font, 12)
+    assert default_object.path == str(installed_path)
 
 
 def test_windows_font_directories_follow_environment(monkeypatch, tmp_path):
@@ -314,7 +428,10 @@ def test_document_writer_works_without_system_fonts(monkeypatch, tmp_path):
 def test_ensure_font_accepts_font_file_as_str_or_path(font_file, as_type):
     manager = FontManager(font_directories=[])
 
-    assert manager.ensure_font(as_type(font_file)) == "TestSans"
+    name = manager.ensure_font(as_type(font_file))
+
+    assert manager.get_font(name).path == font_file
+    assert manager.ensure_font(as_type(font_file)) == name
 
 
 def test_ensure_font_accepts_font_name_given_as_path(font_dir):
@@ -324,19 +441,16 @@ def test_ensure_font_accepts_font_name_given_as_path(font_dir):
 
 
 @pytest.mark.parametrize(
-    ("kind", "expected"),
-    [("name", "TestSans"), ("path", "TestSans"), ("unknown", None)],
+    ("kind", "found"),
+    [("name", True), ("path", True), ("unknown", False)],
 )
-def test_page_number_font_accepts_name_or_path(monkeypatch, font_dir, kind, expected):
+def test_page_number_font_accepts_name_or_path(monkeypatch, font_dir, kind, found):
     monkeypatch.setattr(
         "pillow_document.font_manager.system_font_finder",
         lambda: FontFinder([font_dir]),
     )
-    font = {
-        "name": "TestSans",
-        "path": font_dir / "truetype" / "TestSans.ttf",
-        "unknown": "NoSuchFont",
-    }[kind]
+    font_path = font_dir / "truetype" / "TestSans.ttf"
+    font = {"name": "Test Sans", "path": font_path, "unknown": "NoSuchFont"}[kind]
     writer = DocumentWriter(width=200, height=200)
 
     writer.set_page_number(font=font)
@@ -344,5 +458,8 @@ def test_page_number_font_accepts_name_or_path(monkeypatch, font_dir, kind, expe
     writer.save(font_dir / "out.png")
 
     resolved = writer._page_number_config["font"]
-    assert resolved == (expected or writer.font_manager.default_font)
+    if found:
+        assert writer.font_manager.get_font(resolved).path == font_path
+    else:
+        assert resolved == writer.font_manager.default_font
     assert (font_dir / "out.png").exists()
