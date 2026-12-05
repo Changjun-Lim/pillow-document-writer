@@ -11,6 +11,7 @@ classifiers=[
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
     "Topic :: Multimedia :: Graphics"
 ]
@@ -25,7 +26,7 @@ name = "pillow-document-writer"
 readme = "README.md"
 requires-python = ">=3.10"
 version = "0.1.0"
-urls.Source = "https://github.com/ChangjunLim0/pillow-document-writer"
+urls.Source = "https://github.com/Changjun-Lim/pillow-document-writer"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -46,3 +47,7 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+
+[tool.ruff.format]
+# Keep the hand-aligned comments in README code examples.
+exclude = ["*.md"]
