@@ -20,16 +20,23 @@ dependencies = [
   "fonttools>=4.3.0"
 ]
 description = "Python wrapper for Pillow (PIL) to create text-heavy images"
+keywords = ["pillow", "PIL", "text", "image", "document", "word-wrap", "font"]
 license = "MIT"
 license-files = [ "LICENSE" ]
 name = "pillow-document-writer"
 readme = "README.md"
 requires-python = ">=3.10"
 version = "0.1.0"
+urls.Homepage = "https://github.com/Changjun-Lim/pillow-document-writer"
 urls.Source = "https://github.com/Changjun-Lim/pillow-document-writer"
+urls.Issues = "https://github.com/Changjun-Lim/pillow-document-writer/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# Marks the package as typed (PEP 561).
+pillow_document = ["py.typed"]
 
 [build-system]
 requires = ["setuptools>=77"]
