@@ -17,7 +17,7 @@ classifiers=[
 ]
 dependencies = [
   "Pillow>=10.1.0",
-  "fonttools>=4.0.0"
+  "fonttools>=4.3.0"
 ]
 description = "Python wrapper for Pillow (PIL) to create text-heavy images"
 license = "MIT"
@@ -32,7 +32,7 @@ urls.Source = "https://github.com/Changjun-Lim/pillow-document-writer"
 where = ["src"]
 
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
