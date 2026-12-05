@@ -1,13 +1,6 @@
 import pytest
-import sys
-from pathlib import Path
-
-current_file_path = Path(__file__).resolve()
-project_root = current_file_path.parent.parent
-src_path = str(project_root / "src")
-sys.path.insert(0, src_path)
-
 from PIL import Image
+
 from pillow_document.document_writer import DocumentWriter
 
 
@@ -28,6 +21,35 @@ def sample_image(tmp_path):
     img_path = tmp_path / "sample.png"
     img.save(img_path)
     return img_path
+
+
+# ---------------------------------------------------------------------------
+# margin
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("margin", "expected"),
+    [
+        (None, (0, 0, 0, 0)),
+        (40, (40, 40, 40, 40)),
+        ((40,), (40, 40, 40, 40)),
+        ((20, 40), (20, 40, 20, 40)),
+        ((10, 20, 30, 40), (10, 20, 30, 40)),
+    ],
+)
+def test_margin_shorthand(margin, expected):
+    assert DocumentWriter(400, 600, margin=margin).margin == expected
+
+
+def test_margin_tuple_with_three_values_raises_value_error():
+    with pytest.raises(ValueError, match="1, 2 or 4 values"):
+        DocumentWriter(400, 600, margin=(10, 20, 30))
+
+
+def test_margin_of_wrong_type_raises_type_error():
+    with pytest.raises(TypeError, match="int or a tuple"):
+        DocumentWriter(400, 600, margin="40")
 
 
 # ---------------------------------------------------------------------------

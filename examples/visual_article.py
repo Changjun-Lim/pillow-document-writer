@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from pillow_document import DocumentWriter
 
 script_directory = Path(__file__).resolve().parent

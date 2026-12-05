@@ -1,12 +1,8 @@
-import sys
 from pathlib import Path
 
-current_file_path = Path(__file__).resolve()
-project_root = current_file_path.parent
-src_path = str(project_root / "src")
-sys.path.insert(0, src_path)
-
 from pillow_document import DocumentWriter
+
+project_root = Path(__file__).resolve().parent
 
 writer = DocumentWriter(300, 500, margin=40)
 
