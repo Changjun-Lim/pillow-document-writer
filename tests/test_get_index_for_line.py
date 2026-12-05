@@ -1,12 +1,4 @@
 import pytest
-import sys
-from pathlib import Path
-
-current_file_path = Path(__file__).resolve()
-project_root = current_file_path.parent.parent
-src_path = str(project_root / "src")
-sys.path.insert(0, src_path)
-
 from PIL import ImageFont
 
 from pillow_document.document_writer import DocumentWriter

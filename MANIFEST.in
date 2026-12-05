@@ -1,0 +1,4 @@
+# Include the whole tests/ directory in the sdist, so its tests can run
+# (conftest.py generates the font the tests use).
+graft tests
+prune tests/__pycache__

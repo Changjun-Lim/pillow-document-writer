@@ -177,4 +177,4 @@ Changjun Lim ([@Changjun-Lim](https://github.com/Changjun-Lim))
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/Changjun-Lim/pillow-document-writer/blob/main/LICENSE)

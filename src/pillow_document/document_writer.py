@@ -1,7 +1,7 @@
 import logging
 import os
-
 from pathlib import Path
+
 from PIL import Image, ImageDraw
 from PIL.ImageFont import ImageFont as PillowFontType
 
@@ -61,9 +61,13 @@ class DocumentWriter:
             elif len(margin) == 4:
                 return margin
             else:
-                raise ValueError
+                raise ValueError(
+                    f"margin tuple must have 1, 2 or 4 values, got {len(margin)}"
+                )
         else:
-            raise ValueError
+            raise TypeError(
+                f"margin must be an int or a tuple, got {type(margin).__name__}"
+            )
 
     @property
     def content_top(self) -> int:
@@ -120,11 +124,11 @@ class DocumentWriter:
         self,
         text: str,
         font: str | os.PathLike[str] | None = None,
-        font_size: int = None,
+        font_size: int | None = None,
         color="black",
         min_width: int = 0,
         align: str = "left",
-        line_spacing: float = None,
+        line_spacing: float | None = None,
     ):
         font_size = font_size or self._default_font_size
         font = font or self._default_font
@@ -160,11 +164,11 @@ class DocumentWriter:
         self,
         text: str,
         font: str | os.PathLike[str] | None = None,
-        font_size: int = None,
+        font_size: int | None = None,
         color="black",
         min_height: int = 0,
         align: str = "left",
-        line_spacing: float = None,
+        line_spacing: float | None = None,
     ):
         font_size = font_size or self._default_font_size
         font = font or self._default_font
@@ -333,7 +337,7 @@ class DocumentWriter:
         text: str,
         font_object: PillowFontType,
         first_line_width: int,
-        line_width: int = None,
+        line_width: int | None = None,
     ) -> list[str]:
         lines = []
         remaining_text = text
@@ -367,9 +371,9 @@ class DocumentWriter:
     def image(
         self,
         image_path: str | os.PathLike[str],
-        width: int = None,
-        height: int = None,
-        margin: int | tuple[int, ...] = None,
+        width: int | None = None,
+        height: int | None = None,
+        margin: int | tuple[int, ...] | None = None,
         line_break: bool = True,
     ):
         if not Path(image_path).exists():
@@ -411,7 +415,7 @@ class DocumentWriter:
         position: str = "bottom-center",
         format: str = "{page}",
         font: str | os.PathLike[str] | None = None,
-        font_size: int = None,
+        font_size: int | None = None,
         color="black",
     ):
         self._page_number_config = {
