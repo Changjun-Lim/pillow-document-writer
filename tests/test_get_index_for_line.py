@@ -113,3 +113,12 @@ def test_split_text_lines_first_line_width(font_object_small):
 
     assert lines == ["\n", "test"], "The first element should be line break character."
     assert font_object_small.getlength(lines[1]) <= line_width
+
+
+def test_split_text_lines_counts_space_between_words(font_object_small):
+    writer = DocumentWriter(width=400, height=400, margin=40)
+    # "aaaaa" is 55 px and a space 6 px, so "aaaaa aaaaa" (116 px) does not
+    # fit in 113 px even though the two words alone (110 px) would.
+    lines = writer._split_text_lines("aaaaa aaaaa", font_object_small, 113, 113)
+
+    assert lines == ["aaaaa", "aaaaa"]

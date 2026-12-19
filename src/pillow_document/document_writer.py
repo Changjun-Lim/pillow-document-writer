@@ -201,14 +201,20 @@ class DocumentWriter:
     def _get_x_for_align(
         self, text: str, font_object: PillowFontType, align: str
     ) -> int:
-        if align == "left":
-            return self.left_margin
+        """Return the x position of text aligned in the space from the cursor
+        to the right margin, so text already written on the line is not
+        overlapped."""
+        # _split_text_lines returns "\n" for an empty first line, and Pillow
+        # cannot measure multiline text.
+        if align not in ("center", "right") or text == "\n":
+            return self.cursor_x
+        available_width = self.left_margin + self.line_width - self.cursor_x
         text_width = int(self.draw.textlength(text, font=font_object))
         if align == "center":
-            return self.left_margin + (self.line_width - text_width) // 2
-        if align == "right":
-            return self.left_margin + self.line_width - text_width
-        return self.left_margin
+            offset = (available_width - text_width) // 2
+        else:
+            offset = available_width - text_width
+        return self.cursor_x + max(offset, 0)
 
     def _write_text(
         self,
@@ -227,33 +233,22 @@ class DocumentWriter:
 
         for line in wrapped_text[:-1]:
             self._check_and_go_to_next_page(line_height)
-            x = (
-                self._get_x_for_align(line, font_object, align)
-                if align != "left"
-                else self.cursor_x
-            )
+            x = self._get_x_for_align(line, font_object, align)
             self.draw.text((x, self.cursor_y), line, color, font_object)
             self.cursor_x = self.left_margin
             self.cursor_y += line_height
 
         last_line = wrapped_text[-1]
         self._check_and_go_to_next_page(line_height)
+        x = self._get_x_for_align(last_line, font_object, align)
+        self.draw.text((x, self.cursor_y), last_line, color, font_object)
         if line_break:
-            x = (
-                self._get_x_for_align(last_line, font_object, align)
-                if align != "left"
-                else self.cursor_x
-            )
-            self.draw.text((x, self.cursor_y), last_line, color, font_object)
             self.cursor_x = self.left_margin
             self.cursor_y += line_height
         else:
-            self.draw.text(
-                (self.cursor_x, self.cursor_y), last_line, color, font_object
-            )
             bbox = self.draw.textbbox((0, 0), last_line, font=font_object)
             text_width = bbox[2] - bbox[0]
-            self.cursor_x += text_width
+            self.cursor_x = x + text_width
 
     def _split_text_lines(
         self,
@@ -293,10 +288,11 @@ class DocumentWriter:
                 current_line_width = line_width
                 continue
 
-            if current_width + word_length <= current_line_width:
-                if current_width > 0:
-                    current_width += space_width
-                current_width += word_length
+            width_with_word = current_width + word_length
+            if current_line:
+                width_with_word += space_width
+            if width_with_word <= current_line_width:
+                current_width = width_with_word
                 current_line.append(word)
             else:
                 lines.append(" ".join(current_line))
