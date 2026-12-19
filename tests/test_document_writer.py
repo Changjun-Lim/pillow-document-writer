@@ -1,5 +1,5 @@
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 
 from pillow_document.document_writer import DocumentWriter
 
@@ -120,6 +120,59 @@ def test_write_line_min_height_respected(writer):
     initial_y = writer.cursor_y
     writer.write_line("Hi", min_height=100)
     assert writer.cursor_y >= initial_y + 100
+
+
+# ---------------------------------------------------------------------------
+# align
+# ---------------------------------------------------------------------------
+
+
+def ink_bbox(writer):
+    """Return the (left, top, right, bottom) box of non-white pixels on the
+    current page."""
+    return ImageOps.invert(writer.current_canvas.convert("L")).getbbox()
+
+
+@pytest.fixture
+def test_font(test_font_path):
+    # In this font at size 20, "H" is 11 px and "i" 6 px wide, so "Hi" is 17 px.
+    return {"font": str(test_font_path), "font_size": 20}
+
+
+@pytest.mark.parametrize("method", ["write", "write_line"])
+def test_align_center(writer, test_font, method):
+    getattr(writer, method)("Hi", align="center", **test_font)
+    left, _, right, _ = ink_bbox(writer)
+    # The line runs from x=20 to x=380, so its center is x=200.
+    assert abs((left + right) / 2 - 200) <= 2
+
+
+@pytest.mark.parametrize("method", ["write", "write_line"])
+def test_align_right(writer, test_font, method):
+    getattr(writer, method)("Hi", align="right", **test_font)
+    _, _, right, _ = ink_bbox(writer)
+    assert 377 <= right <= 380
+
+
+def test_write_align_right_moves_cursor_to_end_of_text(writer, test_font):
+    writer.write("Hi", align="right", **test_font)
+    assert writer.cursor_x == 380
+
+
+def test_align_uses_space_after_text_already_on_the_line(writer, test_font):
+    writer.write("Total:", **test_font)
+    start_x = writer.cursor_x
+    writer.write_line("Hi", align="center", **test_font)
+    page = ImageOps.invert(writer.current_canvas.convert("L"))
+    left, _, right, _ = page.crop((start_x, 0, 400, 600)).getbbox()
+    # "Hi" is centered between the end of "Total:" and the right margin.
+    assert abs((left + right) / 2 - (380 - start_x) / 2) <= 2
+
+
+def test_align_center_when_first_word_moves_to_next_line(writer, test_font):
+    writer.write("a" * 25, **test_font)  # 275 px, leaving 85 px on the line
+    writer.write_line("aaaaaaaaaa", align="center", **test_font)  # 110 px
+    assert writer.cursor_x == writer.left_margin
 
 
 # ---------------------------------------------------------------------------

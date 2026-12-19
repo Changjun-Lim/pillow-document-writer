@@ -43,7 +43,7 @@ class FontManager:
         # face, because DocumentWriter caches Pillow font objects by this name.
         self._fonts: dict[str, FontFacePath | None] = {BUILTIN_FONT: None}
         self._supported_codepoints: dict[str, frozenset[int]] = {}
-        # Lower-cased font name (e.g. "noto sans kr") of a font file passed as a
+        # Lower-cased font name (e.g. "dejavu sans") of a font file passed as a
         # path -> registered name of that file. If several files have the same
         # font name, the file passed last is used.
         self._font_file_names: dict[str, str] = {}
@@ -82,12 +82,12 @@ class FontManager:
         ``font`` is either the path of a .ttf, .otf or .ttc file (a string or a
         path-like object), registered as its absolute path, or a name. A font
         name is the name stored in a font file, i.e. its family name (e.g.
-        "Noto Sans KR") or full name (e.g. "Noto Sans KR Regular"). A name is
-        looked up, ignoring case, in this order:
+        "Roboto") or full name (e.g. "Roboto Regular"). A name is looked up,
+        ignoring case, in this order:
 
         1. Font names of the font files passed as paths so far. For example,
-           after "fonts/NotoSansKR-Regular.ttf" is passed, "Noto Sans KR"
-           refers to that file even if Noto Sans KR is also installed.
+           after "fonts/Roboto-Regular.ttf" is passed, "Roboto" refers to that
+           file even if Roboto is also installed.
         2. Font names (e.g. "Arial") and file names without extension (e.g.
            "arial") of the installed fonts.
 
