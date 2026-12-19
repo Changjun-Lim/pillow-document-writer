@@ -1,4 +1,9 @@
+from pathlib import Path
+
 from pillow_document import DocumentWriter
+
+examples_directory = Path(__file__).resolve().parent
+project_directory = examples_directory.parent
 
 writer = DocumentWriter(400, 500, margin=40)
 
@@ -18,4 +23,7 @@ writer.write(
     font_size=18,
 )
 writer.set_page_number()
-writer.save("The fox and the grapes.png")
+# Images go to output/ in the project root, which git ignores.
+output_directory = project_directory / "output"
+output_directory.mkdir(exist_ok=True)
+writer.save(output_directory / "The fox and the grapes.png")
